@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using DtxCS;
 using DtxCS.DataTypes;
 
 namespace LibForge.SongData
@@ -10,6 +11,7 @@ namespace LibForge.SongData
   {
     public static SongData ToSongData(DataArray songDta)
     {
+      songDta = DTX.ResolveConditionals(songDta); // This is primarily for fixing source parsing.
       var songId = songDta.Array("song_id");
       var art = songDta.Array("album_art").Any(1);
       string markup = songDta.Array("markup")?.Any(1) ?? string.Empty;

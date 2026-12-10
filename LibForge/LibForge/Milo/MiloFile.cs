@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,11 +12,12 @@ namespace LibForge.Milo
   {
     private const uint ADDE_PADDING = 0xADDEADDE;
 
-    private MiloFile(string name, string type)
+    public MiloFile(string name, string type)
     {
       Name = name;
       Type = type;
       Entries = new List<IMiloEntry>();
+      Subdirectories = new List<MiloFile>();
     }
 
     public static MiloFile ReadFromStream(Stream stream)
@@ -71,14 +72,15 @@ namespace LibForge.Milo
     private static MiloFile ParseDirectory(Stream stream)
     {
       int version = stream.ReadInt32BE();
-
+      // I probably wrote this a year ago, I think I used Onyx as a reference to fix several errors.
       if (!(version == 25 || version == 28)) // RBN1 and RBN2 milos
         throw new NotSupportedException($"Milo directory version of {version} is not supported");
 
       string dirType = stream.ReadLengthUTF8(true), dirName = stream.ReadLengthUTF8(true);
-      MiloFile milo = new MiloFile(dirType, dirName);
+      MiloFile milo = new MiloFile(dirName, dirType) { Version = version };
 
-      stream.Position += 8; // Skips string count + total length
+      int u1 = stream.ReadInt32BE();
+      int u2 = stream.ReadInt32BE();
 
       // Reads entry types/names
       int count = stream.ReadInt32BE();
@@ -91,19 +93,87 @@ namespace LibForge.Milo
         names[i] = stream.ReadLengthUTF8(true);
       }
 
-      // Skips unknown data
-      var next = FindNext(stream, ADDE_PADDING);
-      stream.Seek(next + 4, SeekOrigin.Current);
+      int u3 = stream.ReadInt32BE();
+
+      // Check flag1: if next 4 bytes != 7 (expectedMatrixCount)
+      int peek1 = stream.ReadInt32BE();
+      if (peek1 != 7)
+      {
+        int u4 = peek1;
+        string subname = stream.ReadLengthUTF8(true);
+      }
+      else
+      {
+        stream.Position -= 4;
+      }
+
+      // Check flag2: if next 4 bytes != 7 (expectedMatrixCount)
+      int peek2 = stream.ReadInt32BE();
+      if (peek2 != 7)
+      {
+        int u5 = peek2;
+        int u6 = stream.ReadInt32BE();
+      }
+      else
+      {
+        stream.Position -= 4;
+      }
+
+      int matrixCount = stream.ReadInt32BE();
+      // Skip matrices (each matrix is 12 floats = 48 bytes)
+      stream.Position += matrixCount * 12 * 4;
+
+      int u7 = stream.ReadInt32BE();
+      byte u8 = stream.ReadUInt8();
+      int u9 = stream.ReadInt32BE();
+
+      int parentMiloCount = stream.ReadInt32BE();
+      for (int i = 0; i < parentMiloCount; i++)
+      {
+        stream.ReadLengthUTF8(true);
+      }
+
+      byte u10 = stream.ReadUInt8();
+
+      int subMiloCount = stream.ReadInt32BE();
+      string[] subMiloNames = new string[subMiloCount];
+      for (int i = 0; i < subMiloCount; i++)
+      {
+        subMiloNames[i] = stream.ReadLengthUTF8(true);
+      }
+
+      // Check u11: lookahead 1 byte == 1
+      int flagByte = stream.ReadByte();
+      if (flagByte == 1)
+      {
+        stream.Position -= 1;
+        ushort u11 = stream.ReadUInt16BE();
+      }
+      else if (flagByte != -1)
+      {
+        stream.Position -= 1;
+      }
+
+      // Parse subdirectories recursively
+      for (int i = 0; i < subMiloCount; i++)
+      {
+        var subdir = ParseDirectory(stream);
+        milo.Subdirectories.Add(subdir);
+      }
+
+      // Skip unknown directory bytes delimited by ADDEADDE
+      int unkSize = FindNext(stream, ADDE_PADDING);
+      if (unkSize >= 0)
+      {
+        stream.Position += unkSize + 4;
+      }
 
       // Reads each file
-      for (int i = 0; i < names.Length; i++)
+      for (int i = 0; i < count; i++)
       {
-        long start = stream.Position;
         int size = FindNext(stream, ADDE_PADDING);
         byte[] data = stream.ReadBytes(size);
         stream.Position += 4;
-
-        //milo.Entries.Add(new MiloEntry(names[i], types[i], stream.ReadBytes(size)));
 
         if (types[i].Equals("CharLipSync", StringComparison.CurrentCultureIgnoreCase))
         {
@@ -133,7 +203,7 @@ namespace LibForge.Milo
           return -1;
         }
 
-        currentMagic = (uint)((currentMagic << 8) | stream.ReadByte());
+        currentMagic = (uint)((currentMagic << 8) | (byte)stream.ReadByte());
         currentPosition++;
       }
       
@@ -141,9 +211,43 @@ namespace LibForge.Milo
       return (int)((currentPosition - 4) - start);
     }
 
+    public int Version { get; set; }
     public string Name { get; }
     public string Type { get; }
 
     public List<IMiloEntry> Entries { get; }
+    public List<MiloFile> Subdirectories { get; }
+
+    public IEnumerable<IMiloEntry> GetAllEntries()
+    {
+      foreach (var entry in Entries)
+        yield return entry;
+
+      foreach (var subdir in Subdirectories)
+      {
+        foreach (var entry in subdir.GetAllEntries())
+          yield return entry;
+      }
+    }
+
+    public IEnumerable<T> GetAllEntries<T>() where T : IMiloEntry
+    {
+      return GetAllEntries().OfType<T>();
+    }
+
+    public MiloFile FindDirectory(string name)
+    {
+      if (Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+        return this;
+
+      foreach (var subdir in Subdirectories)
+      {
+        var found = subdir.FindDirectory(name);
+        if (found != null)
+          return found;
+      }
+
+      return null;
+    }
   }
 }
