@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,9 +14,7 @@ namespace LibForge.Lipsync
 
     public static Lipsync FromMilo(MiloFile milo)
     {
-      var miloLips = milo.Entries
-        .Where(x => x is CharLipSync)
-        .Select(y => y as CharLipSync)
+      var miloLips = milo.GetAllEntries<CharLipSync>()
         .ToList();
 
       miloLips.Sort((x, y) =>

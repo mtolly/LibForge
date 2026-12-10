@@ -1,4 +1,4 @@
-﻿using LibForge.Util;
+using LibForge.Util;
 using MidiCS;
 using MidiCS.Events;
 using System;

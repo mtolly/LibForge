@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -118,6 +118,7 @@
     <Compile Include="Texture\TextureWriter.cs" />
     <Compile Include="Util\BinReader.cs" />
     <Compile Include="Util\WriterBase.cs" />
+    <EmbeddedResource Include="Util\icon0.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Dependencies\DtxCS\Library\DtxCS.csproj">
@@ -128,10 +129,9 @@
       <Project>{906748f0-3a55-4b20-bccb-9dc7187f1d5e}</Project>
       <Name>GameArchives</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Dependencies\LibOrbisPkg\LibOrbisPkg\LibOrbisPkg.csproj">
-      <Project>{b053f491-ff0f-4cbb-b03b-520591bb0441}</Project>
-      <Name>LibOrbisPkg</Name>
-    </ProjectReference>
+    <Reference Include="LibOrbisPkg">
+      <HintPath>..\..\Dependencies\LibOrbisPkg.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

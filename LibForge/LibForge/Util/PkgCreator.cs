@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -29,6 +29,7 @@ namespace LibForge.Util
   </volume>
   <files img_no=""0"">
     <file targ_path=""sce_sys/param.sfo"" orig_path=""param.sfo""/>
+    <file targ_path=""sce_sys/icon0.png"" orig_path=""icon0.png""/>
 FILES  </files>
   <rootdir>
     <dir targ_name=""sce_sys""/>
@@ -37,6 +38,15 @@ SHORTNAMES
     </dir>
   </rootdir>
 </psproject>";
+    // TODO:
+    // I need to find another way to do this, it’s my first time using files embedded within a DLL.
+    public static byte[] GetIcon0Bytes() 
+    {
+        using var stream = typeof(PkgCreator).Assembly.GetManifestResourceStream("LibForge.Util.icon0.png");
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return ms.ToArray();
+    }
 
     public static byte[] MakeParamSfo(string pkgId, string description, bool eu)
     {
@@ -236,13 +246,13 @@ SHORTNAMES
       return new DLCSong
       {
         SongData = songData,
-        Lipsync = LipsyncConverter.FromMilo(milo),
+        // Lipsync = LipsyncConverter.FromMilo(milo), // From now on, this won't be used, but I'll leave it commented out.
         Mogg = songRoot.GetFile(shortname + ".mogg"),
         MoggDta = MakeMoggDta(songDta, padVols ? -3.0f : 0.0f),
         MoggSong = DTX.FromDtaString($"(mogg_path \"{songData.Shortname}.mogg\")\r\n(midi_path \"{songData.Shortname}.rbmid\")\r\n"),
         RBMidi = RBMidConverter.ToRBMid(mid, hopoThreshold, warner),
         Artwork = artwork,
-        RBSong = RBSongConverter.MakeRBSong(songDta, mid)
+        RBSong = RBSongConverter.MakeRBSong(songDta, mid, milo)
       };
     }
 
@@ -292,10 +302,11 @@ SHORTNAMES
       var shortname = song.SongData.Shortname;
       var songPath = Path.Combine(dir, "songs", shortname);
       Directory.CreateDirectory(songPath);
-      using (var lipsyncFile = File.OpenWrite(Path.Combine(songPath, $"{shortname}.lipsync_ps4")))
-      {
-        new LipsyncWriter(lipsyncFile).WriteStream(song.Lipsync);
-      }
+      // We are Legacy, we don't need to pass ourselves off as current.
+      //using (var lipsyncFile = File.OpenWrite(Path.Combine(songPath, $"{shortname}.lipsync_ps4")))
+      //{
+      //  new LipsyncWriter(lipsyncFile).WriteStream(song.Lipsync);
+      //}
       using (var mogg = File.OpenWrite(Path.Combine(songPath, $"{shortname}.mogg")))
       using (var conMogg = song.Mogg.GetStream())
       {
@@ -338,9 +349,9 @@ SHORTNAMES
       var shortname = song.SongData.Shortname;
       var songDir = new FSDir() { name = shortname, Parent = songsDir };
       songsDir.Dirs.Add(songDir);
-      songDir.Files.Add(WriterToFile(
-        $"{shortname}.lipsync_ps4",
-        s => new LipsyncWriter(s).WriteStream(song.Lipsync)));
+      //songDir.Files.Add(WriterToFile(
+      //  $"{shortname}.lipsync_ps4",
+      //  s => new LipsyncWriter(s).WriteStream(song.Lipsync)))
       songDir.Files.Add(new FSFile(
         s => { using (var mogg = song.Mogg.GetStream()) mogg.CopyTo(s); },
         $"{shortname}.mogg",
@@ -389,7 +400,7 @@ SHORTNAMES
       {
         var shortname = song.SongData.Shortname;
         files.AddRange(new[] {
-          $"songs/{shortname}/{shortname}.lipsync_ps4",
+          // $"songs/{shortname}/{shortname}.lipsync_ps4", no new file
           $"songs/{shortname}/{shortname}.mogg",
           $"songs/{shortname}/{shortname}.mogg.dta",
           $"songs/{shortname}/{shortname}.moggsong",
@@ -403,6 +414,7 @@ SHORTNAMES
       }
       
       var paramSfo = MakeParamSfo(pkgId, pkgDesc, eu);
+      var icon0 = GetIcon0Bytes();
 
       // Write all the files
       foreach(var song in songs)
@@ -410,6 +422,7 @@ SHORTNAMES
         WriteDLCSong(song, buildDir);
       }
       File.WriteAllBytes(Path.Combine(buildDir, "param.sfo"), paramSfo);
+      File.WriteAllBytes(Path.Combine(buildDir, "icon0.png"), icon0);
       File.WriteAllBytes(Path.Combine(buildDir, "project.gp4"), MakeGp4(pkgId, shortnames, files));
     }
 
@@ -524,6 +537,8 @@ SHORTNAMES
       }
       var paramSfo = MakeParamSfo(contentId, desc, eu);
       sys.Files.Add(new FSFile(s => s.Write(paramSfo, 0, paramSfo.Length), "param.sfo", paramSfo.Length) { Parent = sys });
+      var icon0 = GetIcon0Bytes();
+      sys.Files.Add(new FSFile(s => s.Write(icon0, 0, icon0.Length), "icon0.png", icon0.Length) { Parent = sys });
       new LibOrbisPkg.PKG.PkgBuilder(new LibOrbisPkg.PKG.PkgProperties
       {
         ContentId = contentId,
