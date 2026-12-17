@@ -11,7 +11,7 @@ namespace LibForge.SongData
   {
     public static SongData ToSongData(DataArray songDta)
     {
-      songDta = DTX.ResolveConditionals(songDta); // This is primarily for fixing source parsing.
+      songDta = DTX.ResolveConditionals(songDta, "CUSTOMSOURCE"); // This is primarily for fixing source parsing.
       var songId = songDta.Array("song_id");
       var art = songDta.Array("album_art").Any(1);
       string markup = songDta.Array("markup")?.Any(1) ?? string.Empty;
