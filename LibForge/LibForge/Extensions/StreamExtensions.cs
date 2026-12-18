@@ -391,6 +391,41 @@ namespace LibForge.Extensions
       // return BitConverter.ToSingle(BitConverter.GetBytes(single), 0);
     }
 
+    /// <summary>
+    /// Read a single precision floating point value from the stream.
+    /// Return value is aliased to a half precision float because this is the typing used by meshes.
+    /// TODO: Update to a newer .NET that supports halfs?
+    /// </summary>
+    /// <param name="s"></param>
+    /// <returns></returns>
+    public static ushort FloatToHalf(this Stream s, float f)
+    {
+      var bits = BitConverter.ToInt32(BitConverter.GetBytes(f), 0);
+      var sign = (bits >> 16) & 0x8000;
+      var exponent = ((bits >> 23) & 0xFF) - 127 + 15;
+      var mantissa = bits & 0x7FFFFF;
+      if (((bits >> 23) & 0xFF) == 0xFF) // infinity or NaN
+        return (ushort)(sign | 0x7C00 | (mantissa != 0 ? 0x200 : 0));
+      if (exponent >= 31) // too big
+        return (ushort)(sign | 0x7C00);
+      if (exponent <= 0)
+      {
+        if (exponent < -10) // too small
+          return (ushort)sign;
+        mantissa |= 0x800000;
+        var shift = 14 - exponent;
+        var half = mantissa >> shift;
+        var rest = mantissa & ((1 << shift) - 1);
+        var middle = 1 << (shift - 1);
+        if (rest > middle || (rest == middle && (half & 1) != 0)) half++;
+        return (ushort)(sign | half);
+      }
+      var result = (exponent << 10) | (mantissa >> 13);
+      var remainder = mantissa & 0x1FFF;
+      if (remainder > 0x1000 || (remainder == 0x1000 && (result & 1) != 0)) result++;
+      return (ushort)(sign | result);
+    }
+
 
     /// <summary>
     /// Read a null-terminated ASCII string from the given stream.
