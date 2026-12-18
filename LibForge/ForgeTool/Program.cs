@@ -100,17 +100,6 @@ namespace ForgeTool
             }
             break;
           }
-        case "obj2mesh":
-          {
-            var input = args[1];
-            var output = args[2];
-            var mesh = HxMeshConverter.FromObj(File.ReadAllText(input));
-            using (var fo = File.Create(output))
-            {
-              new HxMeshWriter(fo).WriteStream(mesh);
-            }
-            break;
-          }
         case "milo2lip":
         case "milo2lips":
         case "milo2lipsync":
@@ -571,12 +560,8 @@ namespace ForgeTool
       Console.WriteLine("   - converts a Standard Midi File to a Forge midi");
       Console.WriteLine("  tex2png <input.png/bmp_pc/ps4> <output.png>");
       Console.WriteLine("   - converts a Forge texture to PNG");
-      Console.WriteLine("  png2tex <input.png> <output.png/bmp_pc/ps4>");
-      Console.WriteLine("   - converts a PNG to a Forge texture");
       Console.WriteLine("  mesh2obj <input.fbx...> <output.obj>");
       Console.WriteLine("   - converts a Forge mesh to OBJ");
-      Console.WriteLine("  obj2mesh <input.obj> <output.fbx...>");
-      Console.WriteLine("   - converts an OBJ to a Forge mesh");
       Console.WriteLine("  con2gp4 [--scee] [--id 16CHARIDENTIFIER] [--desc \"Package Description\"] <input_con> <output_dir>");
       Console.WriteLine("   - converts a CON custom to a .gp4 project in the given output directory");
       Console.WriteLine("       --scee : make an EU package");

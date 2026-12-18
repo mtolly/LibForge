@@ -37,12 +37,8 @@ Verbs:
    - converts a Standard Midi File to a Forge midi
   tex2png <input.png/bmp_pc/ps4> <output.png>
    - converts a Forge texture to PNG
-  png2tex <input.png> <output.png/bmp_pc/ps4>
-   - converts a PNG to Forge texture
   mesh2obj <input.fbx...> <output.obj>
    - converts a Forge mesh to OBJ
-  obj2mesh <input.obj> <output.fbx...>
-   - converts an OBJ to a Forge mesh
   con2gp4 [--scee] [--id 16CHARIDENTIFIER] [--desc "Package Description"] <input_con> <output_dir>
    - converts a CON custom to a .gp4 project in the given output directory
        --scee : make an EU package
