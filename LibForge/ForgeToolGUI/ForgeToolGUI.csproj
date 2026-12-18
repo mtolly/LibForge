@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -210,10 +210,9 @@
       <Project>{906748f0-3a55-4b20-bccb-9dc7187f1d5e}</Project>
       <Name>GameArchives</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Dependencies\LibOrbisPkg\LibOrbisPkg\LibOrbisPkg.csproj">
-      <Project>{b053f491-ff0f-4cbb-b03b-520591bb0441}</Project>
-      <Name>LibOrbisPkg</Name>
-    </ProjectReference>
+    <Reference Include="LibOrbisPkg">
+      <HintPath>..\..\Dependencies\LibOrbisPkg.dll</HintPath>
+    </Reference>
     <ProjectReference Include="..\LibForge\LibForge.csproj">
       <Project>{3684b7e6-0978-487a-895c-d0ed8f6b7b9a}</Project>
       <Name>LibForge</Name>

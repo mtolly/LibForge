@@ -7,6 +7,7 @@ every song in the package, they are just enumerated based on the folders in the
 Image0 Root
 |-- sce_sys
 |   `-- param.sfo
+    `-- icon0.png
 `-- songs
     `-- shortname
         |-- shortname.lipsync_ps4
@@ -23,6 +24,8 @@ Within each song's folder, there are 8 files.
 
 ## shortname.lipsync_ps4
 This file seems to contain the facial animation data. Its structure is unknown.
+(The structure is known, but the file isn't strictly necessary
+lipsync data can be saved within the `rbsong` file if the version is 14)
 
 ## shortname.mogg
 This file has the multitrack audio data for the song.
@@ -43,7 +46,8 @@ This file has the instrument authoring data (tempo, notes, lyrics, markup).
 See `010/ForgeMidi.bt` for an 010 Editor template describing the known data structures in this file.
 
 ## shortname.rbsong
-This file seems to contain the venue authoring data.
+This file seems to contain the venue authoring data. (Version 16 o later)
+This file contains the venue authoring data and the lipsync data (`RBCharLipSync`). (Version 14)
 
 ## shortname.songdta_ps4
 This file has the song metadata (song id, name, artist, year, length, etc).
